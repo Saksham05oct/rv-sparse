@@ -70,7 +70,7 @@ static double norm_box_muller(double mean, double stdev, int seed_bm) {
 
   r = sqrt(-2.0 * log(u));
 
-  mystate = floor(mean) * seed_bm;
+  mystate = (unsigned int)((long)floor(mean) * (long)seed_bm);
   if (mystate == 0)
     mystate = 0x9e3779b9;
 
@@ -91,6 +91,8 @@ static int rand_count(double avg, double std, int min, int max, int curr_seed,
 
   if (vals_pos > 0) {
     curr_degree = (int)round(norm_box_muller(avg, std, curr_seed));
+  } else if (avg <= 0.0) {
+    curr_degree = min;
   } else {
     double avg_log_norm = log(avg * avg / sqrt(avg * avg + std * std));
     double std_log_norm = sqrt(log(1 + std * std / avg * avg));
@@ -131,6 +133,8 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
     for (int j = 0; j < low_bandwidth; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -171,6 +175,8 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
     for (int j = low_bandwidth; j < r2; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -212,10 +218,12 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
 
   if (is_r_odd) {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
-    int j = r2 + 1;
+    int j = r2;
 
     int curr_seed = random_seed * (j + seed_mult);
     int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+    if (curr_degree < 1)
+      curr_degree = 1;
 
 #pragma omp parallel for
     for (int k = 0; k < id_first; k++) {
@@ -230,7 +238,6 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
     }
 
     indices[j] = (int *)safe_calloc(curr_degree, sizeof(int));
-    indices[r1 - j] = (int *)safe_calloc(curr_degree, sizeof(int));
 
     curr_degree = 0;
     for (int k = j - low_bandwidth; k < j; k++) {
@@ -262,6 +269,8 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
     for (int j = 0; j < rl - 1; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -302,6 +311,8 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
     for (int j = rl - 1; j < r2; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -341,9 +352,11 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
 
   if (is_r_odd) {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
-    int j = r2 + 1;
+    int j = r2;
     int curr_seed = random_seed * (j + seed_mult);
     int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+    if (curr_degree < 1)
+      curr_degree = 1;
 
 #pragma omp parallel for
     for (int k = 0; k < id_first; k++) {
@@ -355,7 +368,6 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
     }
 
     indices[j] = (int *)safe_calloc(curr_degree, sizeof(int));
-    indices[r1 - j] = (int *)safe_calloc(curr_degree, sizeof(int));
 
     curr_degree = 0;
     for (int k = 0; k < j; k++) {
@@ -384,6 +396,8 @@ static void distribute_square_nonsym_case1(double avg, double std, int min,
     for (int j = 0; j < ru; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -414,6 +428,8 @@ static void distribute_square_nonsym_case1(double avg, double std, int min,
     for (int j = ru; j < low_bandwidth; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -443,6 +459,8 @@ static void distribute_square_nonsym_case1(double avg, double std, int min,
     for (int j = low_bandwidth; j < id_first; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -489,6 +507,8 @@ static void distribute_square_nonsym_case2(double avg, double std, int min,
     for (int j = 0; j < low_bandwidth; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -519,6 +539,8 @@ static void distribute_square_nonsym_case2(double avg, double std, int min,
     for (int j = low_bandwidth; j < ru; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
@@ -549,6 +571,8 @@ static void distribute_square_nonsym_case2(double avg, double std, int min,
     for (int j = ru; j < id_first; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
+      if (curr_degree < 1)
+        curr_degree = 1;
 
       for (int k = 0; k < id_first; k++) {
         is_nz_ind[k] = 0;
